@@ -1,0 +1,84 @@
+# ============================================================
+# Podcast Oracle — Main Configuration File
+# ============================================================
+# All tuneable parameters live here. No magic numbers in code.
+# Change these values to experiment without touching source code.
+
+project:
+  name: "Podcast Oracle"
+  version: "0.1.0"
+
+# ── Paths ────────────────────────────────────────────────────
+# All paths are relative to the project root (podcast-oracle/).
+paths:
+  raw_audio: "data/raw_audio"
+  transcripts: "data/transcripts"
+  vector_store: "data/vector_store"
+  logs: "logs/app.log"
+
+# ── Logging ──────────────────────────────────────────────────
+logging:
+  level: "INFO"          # DEBUG | INFO | WARNING | ERROR | CRITICAL
+  format: "%(asctime)s [%(levelname)s] %(name)s — %(message)s"
+
+# ── Transcription (Phase 1) ──────────────────────────────────
+transcription:
+  # Whisper model size: tiny | base | small | medium | large-v2 | large-v3
+  # Speed vs accuracy tradeoff:
+  #   tiny   → fastest (~32x real-time on CPU), lowest accuracy
+  #   base   → good balance for English podcasts
+  #   small  → better accuracy, ~6x slower than tiny
+  #   medium → near-human accuracy, best for non-English
+  #   large  → highest accuracy, very slow on CPU (use with GPU)
+  model_size: "base"
+  device: "cpu"           # cpu | cuda | auto
+  compute_type: "int8"    # int8 (fast/low mem) | float16 (GPU) | float32 (accurate)
+  word_timestamps: true   # Must stay true — we need per-word timing for chunk accuracy
+  # Minimum no_speech_probability above which a segment is flagged as silence
+  # and discarded. Whisper hallucinates text on silence/music — this filters it.
+  no_speech_threshold: 0.6
+  # Target sample rate: faster-whisper expects 16kHz mono — ffmpeg normalizes to this
+  target_sample_rate: 16000
+
+# ── Chunking (Phase 2) ───────────────────────────────────────
+chunking:
+  # Target chunk size in tokens. 150–300 is the sweet spot:
+  #   too small → context-poor chunks, noisy retrieval
+  #   too large → semantic dilution, harder for LLM to use
+  target_tokens: 200
+  max_tokens: 300
+  # Overlap fraction between consecutive chunks (0.0–1.0).
+  # 20% overlap means consecutive chunks share ~40 tokens of context.
+  # This prevents losing meaning that straddles a chunk boundary.
+  overlap_fraction: 0.20
+  # Minimum character length for a chunk to be worth keeping
+  min_chunk_chars: 50
+
+# ── Embeddings (Phase 3) ─────────────────────────────────────
+embeddings:
+  model_name: "sentence-transformers/all-MiniLM-L6-v2"
+  # Embedding dimension for all-MiniLM-L6-v2 is 384
+  dimension: 384
+  # Batch size for encoding — don't embed one chunk at a time;
+  # batching is the main performance lever for this step
+  batch_size: 64
+
+# ── Retrieval (Phase 3+) ─────────────────────────────────────
+retrieval:
+  # How many chunks to return per query (passed to the LLM as context)
+  top_k: 5
+  # Minimum cosine similarity score to consider a chunk relevant.
+  # Chunks below this threshold are considered "no match" — prevents
+  # the LLM from hallucinating answers from irrelevant content.
+  similarity_threshold: 0.35
+
+# ── Generation (Phase 4) ─────────────────────────────────────
+generation:
+  # Ollama model to use. Must be pulled locally via `ollama pull <name>`
+  ollama_model: "llama3.2"
+  ollama_base_url: "http://localhost:11434"
+  # Request timeout in seconds — Ollama can be slow on CPU
+  request_timeout: 120
+  # Max tokens for LLM response
+  max_tokens: 1024
+  temperature: 0.1   # Low temperature → factual, less creative (good for RAG)

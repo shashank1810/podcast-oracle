@@ -1,0 +1,36 @@
+# Python Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python Bytecode & Cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Logs
+logs/*.log
+*.log
+
+# Sensitive Credentials & Environment Files
+.env
+.env.*
+.secrets.toml
+.streamlit/secrets.toml
+
+# Data & Vector Store Outputs (ignore contents, keep directory structure via .gitkeep)
+data/vector_store/*
+!data/vector_store/.gitkeep
+data/transcripts/*
+!data/transcripts/.gitkeep
+data/raw_audio/*
+!data/raw_audio/.gitkeep
+
+# IDE & OS System Files
+.vscode/
+.idea/
+.DS_Store
